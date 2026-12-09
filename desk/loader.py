@@ -4,19 +4,22 @@ from pydantic import ValidationError
 from desk.models import Complaint
 
 
-def loaf_complaints(path):
+def load_complaints(path):
     df = pd.read_csv(path, dtype=str).fillna("")
     good,  refused = [], []
     for row in df.to_dict(orient="records"):
         try:
-            good.append(complaint)
-        except ValidationError as e:
-            refused.append((row, e))
-    complaints = []
-    for _, row in df.iterrows():
-        try:
-            complaint = Complaint(**row.to_dict())
-            complaints.append(complaint)
-        except ValidationError as e:
-            print(f"Validation error for row {row.to_dict()}: {e}")
-    return complaints
+            good.append(Complaint(
+                complaint_id=row["ComplaintID"],
+                customer_id=row["CustomerID"],
+                channel=row["Channel"],
+                text=row["Complaint"],
+            ))
+        except ValidationError as err:
+            first = err.errors()[0]
+            reason = f"{first['loc'][0]}: {first['msg']}"
+            refused.append({"row": row["ComplaintID"], "reason": reason})
+    return good, refused
+
+
+        
